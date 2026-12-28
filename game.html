@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>ДИКИЙ ОСТРОВ — 3D выживание · 2000×2000</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -295,6 +295,9 @@ body.touch[data-state="playing"] #touchUI{display:block}
 #btnJump{right:126px;bottom:96px;width:60px;height:60px}
 #btnInteract{right:130px;bottom:172px;width:60px;height:60px;font-size:20px;color:var(--green)}
 #btnSprint{left:170px;bottom:118px;width:52px;height:52px;font-size:10px;letter-spacing:1px}
+#btnCrouch{left:170px;bottom:178px;width:52px;height:52px;font-size:9px;letter-spacing:.5px}
+#btnTorch{right:36px;bottom:216px;width:56px;height:56px;font-size:22px}
+#btnDropT{left:36px;bottom:250px;width:52px;height:52px;font-size:9px}
 @media (max-width:900px){
   #startControls{display:none}
   #questCard{width:210px;top:60px}
@@ -360,6 +363,9 @@ body.touch[data-state="playing"] #touchUI{display:block}
   <button class="tbtn" id="btnJump"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 20V6M6 12l6-6 6 6"/></svg></button>
   <button class="tbtn" id="btnInteract">E</button>
   <button class="tbtn" id="btnSprint">БЕГ</button>
+  <button class="tbtn" id="btnCrouch">КРАД.</button>
+  <button class="tbtn" id="btnTorch">🔥</button>
+  <button class="tbtn" id="btnDropT">СБРОС</button>
 </div>
 
 <div id="mapOverlay" hidden>
@@ -489,6 +495,7 @@ body.touch[data-state="playing"] #touchUI{display:block}
 <div id="fatal" hidden><div class="menucard"><div class="mtitle" style="color:var(--red)">ОШИБКА</div><div class="msub" id="fatalMsg"></div><button class="btn primary" onclick="location.reload()">ПЕРЕЗАГРУЗИТЬ</button></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="window.__threeFailed=true"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js" onerror="window.__gltfLoaderFailed=true"></script>
 <script>
 (()=>{ 'use strict';
 /* ============================== UTILS ============================== */
@@ -545,10 +552,57 @@ function makeIcon(id){
     case 'campfire':g.strokeStyle='#7a5230';g.lineWidth=7;g.lineCap='round';g.beginPath();g.moveTo(14,50);g.lineTo(50,42);g.moveTo(14,42);g.lineTo(50,50);g.stroke();{const gr=g.createRadialGradient(32,26,2,32,26,18);gr.addColorStop(0,'#fff6c9');gr.addColorStop(.45,'#ffb454');gr.addColorStop(1,'rgba(255,80,30,0)');g.fillStyle=gr;g.beginPath();g.moveTo(32,8);g.quadraticCurveTo(46,22,38,36);g.quadraticCurveTo(32,40,26,36);g.quadraticCurveTo(18,22,32,8);g.fill()}break;
     case 'bandage':g.fillStyle='#ece4d2';g.beginPath();g.roundRect?g.roundRect(14,22,36,24,8):g.rect(14,22,36,24);g.fill();g.fillStyle='#d6cdb8';g.fillRect(14,32,36,4);g.fillStyle='#e23b4e';g.fillRect(29,26,6,16);g.fillRect(24,31,16,6);break;
     case 'armor':g.fillStyle='#c9a06a';g.beginPath();g.moveTo(16,16);g.lineTo(48,16);g.lineTo(52,30);g.lineTo(46,34);g.lineTo(46,52);g.lineTo(18,52);g.lineTo(18,34);g.lineTo(12,30);g.closePath();g.fill();g.fillStyle='#a87f4e';g.fillRect(28,16,8,36);g.fillStyle='#8a6238';g.fillRect(18,44,28,4);break;
+    /* ---- новые предметы ---- */
+    case 'plank':g.fillStyle='#9a6a3c';g.fillRect(10,22,44,20);g.fillStyle='#7a5230';for(let i=0;i<5;i++)g.fillRect(12,24+i*4,40,1);g.fillStyle='#b5824a';g.fillRect(10,22,44,3);break;
+    case 'brick':g.fillStyle='#9a4f3c';for(let y=0;y<4;y++)for(let x=0;x<3;x++){const ox=(y%2)*9;g.fillRect(12+ox+x*16-((x>1)?9:0),20+y*8,14,7)}g.fillStyle='#c2694f';g.fillRect(24,22,16,16);break;
+    case 'glass':g.fillStyle='#bfe8f0';g.beginPath();g.moveTo(32,14);g.lineTo(50,22);g.lineTo(46,50);g.lineTo(18,50);g.lineTo(14,22);g.closePath();g.fill();g.fillStyle='rgba(255,255,255,.6)';g.beginPath();g.moveTo(32,14);g.lineTo(40,30);g.lineTo(30,46);g.lineTo(22,30);g.closePath();g.fill();break;
+    case 'leather':case 'hide':g.fillStyle='#c9a06a';g.beginPath();g.moveTo(16,18);g.quadraticCurveTo(32,10,48,18);g.quadraticCurveTo(56,32,48,48);g.quadraticCurveTo(32,56,16,48);g.quadraticCurveTo(8,32,16,18);g.fill();g.fillStyle='#a87f4e';g.beginPath();g.ellipse(32,32,10,14,0,0,TAU);g.fill();break;
+    case 'cloth':g.fillStyle='#e8e2d0';g.fillRect(12,18,40,28);g.fillStyle='#cfc7b0';for(let i=0;i<4;i++)g.fillRect(12,22+i*6,40,2);g.fillStyle='#d6cdb8';g.fillRect(12,18,40,3);break;
+    case 'rope':g.strokeStyle='#caa45e';g.lineWidth=4;g.lineCap='round';for(let i=0;i<5;i++){g.beginPath();g.moveTo(16,18+i*7);g.quadraticCurveTo(32,22+i*7,48,18+i*7);g.stroke()}break;
+    case 'charcoal':g.fillStyle='#2a2c30';g.beginPath();g.ellipse(32,34,18,15,0,0,TAU);g.fill();g.fillStyle='#46494f';g.beginPath();g.ellipse(26,28,7,5,0,0,TAU);g.fill();g.fillStyle='#15161a';g.fillRect(30,30,5,5);break;
+    case 'sand':g.fillStyle='#e6cf9a';g.beginPath();g.ellipse(32,34,20,14,0,0,TAU);g.fill();g.fillStyle='#d4bd84';for(let i=0;i<14;i++)g.fillRect(16+((i*7)%32),26+((i*11)%18),3,3);break;
+    case 'clay':g.fillStyle='#b06a4a';g.beginPath();g.ellipse(32,34,18,14,0,0,TAU);g.fill();g.fillStyle='#c88463';g.beginPath();g.ellipse(26,30,7,5,0,0,TAU);g.fill();g.fillStyle='#8a4e36';g.fillRect(28,36,5,4);break;
+    case 'hemp':g.strokeStyle='#6f9c40';g.lineWidth=4;g.lineCap='round';for(let i=0;i<5;i++){g.beginPath();g.moveTo(20+i*6,52);g.quadraticCurveTo(14+i*7,30,22+i*6,14);g.stroke()}g.fillStyle='#9fce5a';g.beginPath();g.arc(34,16,6,0,TAU);g.fill();break;
+    case 'iron_ingot':case 'copper_ingot':{const c=id==='iron_ingot'?'#c9cfd6':'#e08a3c';g.fillStyle=c;g.beginPath();g.moveTo(14,40);g.lineTo(22,30);g.lineTo(48,30);g.lineTo(50,40);g.lineTo(46,46);g.lineTo(18,46);g.closePath();g.fill();g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.moveTo(22,30);g.lineTo(48,30);g.lineTo(46,34);g.lineTo(24,34);g.closePath();g.fill();break}
+    case 'fish':g.fillStyle='#5fa8c9';g.beginPath();g.ellipse(28,32,16,10,0,0,TAU);g.fill();g.fillStyle='#4a8aa8';g.beginPath();g.moveTo(42,32);g.lineTo(54,22);g.lineTo(54,42);g.closePath();g.fill();g.fillStyle='#fff';g.beginPath();g.arc(22,28,3,0,TAU);g.fill();g.fillStyle='#222';g.beginPath();g.arc(22,28,1.4,0,TAU);g.fill();break;
+    case 'cooked_fish':g.fillStyle='#caa15a';g.beginPath();g.ellipse(28,32,16,9,0,0,TAU);g.fill();g.strokeStyle='#6e4a2a';g.lineWidth=2;for(let i=0;i<3;i++){g.beginPath();g.moveTo(18+i*8,24);g.lineTo(22+i*8,40);g.stroke()}break;
+    case 'bread':g.fillStyle='#d9a85e';g.beginPath();g.ellipse(32,34,18,12,0,0,TAU);g.fill();g.fillStyle='#b9863f';g.beginPath();g.ellipse(32,34,18,12,0,0,TAU);g.lineWidth=3;g.strokeStyle='#b9863f';g.stroke();break;
+    case 'stew':g.fillStyle='#7a5230';g.beginPath();g.ellipse(32,36,18,11,0,0,TAU);g.fill();g.fillStyle='#c8843c';g.beginPath();g.ellipse(32,34,13,7,0,0,TAU);g.fill();g.fillStyle='#8fb24a';g.beginPath();g.arc(28,32,3,0,TAU);g.arc(36,34,2.5,0,TAU);g.fill();break;
+    case 'sword_wood':case 'sword_stone':case 'sword_iron':{const b=id==='sword_wood'?'#8a6238':id==='sword_stone'?'#9aa0a8':'#d2dae2';g.save();g.translate(32,32);g.rotate(.5);g.fillStyle=b;g.beginPath();g.moveTo(-4,-22);g.lineTo(4,-22);g.lineTo(2,16);g.lineTo(-2,16);g.closePath();g.fill();g.fillStyle='#5a4632';g.fillRect(-11,14,22,6);g.fillStyle='#8a6238';g.fillRect(-3,20,6,12);g.restore();break}
+    case 'spear_wood':case 'spear_stone':case 'spear_iron':{const b=id==='spear_wood'?'#8a6238':id==='spear_stone'?'#9aa0a8':'#d2dae2';g.strokeStyle='#8a6238';g.lineWidth=4;g.beginPath();g.moveTo(32,54);g.lineTo(32,16);g.stroke();g.fillStyle=b;g.beginPath();g.moveTo(32,4);g.lineTo(38,18);g.lineTo(26,18);g.closePath();g.fill();break}
+    case 'bow':g.strokeStyle='#8a6238';g.lineWidth=4;g.beginPath();g.moveTo(20,10);g.quadraticCurveTo(48,32,20,54);g.stroke();g.strokeStyle='#e8e2d0';g.lineWidth=2;g.beginPath();g.moveTo(20,10);g.lineTo(20,54);g.stroke();break;
+    case 'shield_wood':case 'shield_iron':{const c=id==='shield_wood'?'#8a6238':'#c9cfd6';g.fillStyle=c;g.beginPath();g.moveTo(32,12);g.lineTo(50,20);g.lineTo(48,48);g.lineTo(32,54);g.lineTo(16,48);g.lineTo(14,20);g.closePath();g.fill();g.fillStyle='#5a4632';g.fillRect(30,20,4,30);break}
+    case 'armor_iron':g.fillStyle='#c9cfd6';g.beginPath();g.moveTo(16,16);g.lineTo(48,16);g.lineTo(52,30);g.lineTo(46,34);g.lineTo(46,52);g.lineTo(18,52);g.lineTo(18,34);g.lineTo(12,30);g.closePath();g.fill();g.fillStyle='#9aa6ad';g.fillRect(28,16,8,36);break;
+    case 'workbench':g.fillStyle='#9a6a3c';g.fillRect(12,30,40,16);g.fillStyle='#b5824a';g.fillRect(12,26,40,5);g.fillStyle='#5a4632';g.fillRect(16,46,5,6);g.fillRect(43,46,5,6);g.strokeStyle='#caa45e';g.lineWidth=2;g.beginPath();g.moveTo(14,38);g.lineTo(50,38);g.stroke();break;
+    case 'furnace':g.fillStyle='#6e737a';g.fillRect(14,16,36,36);g.fillStyle='#4a4e54';g.beginPath();g.ellipse(32,40,13,9,0,0,TAU);g.fill();g.fillStyle='#ff8c2e';g.beginPath();g.ellipse(32,40,8,5,0,0,TAU);g.fill();g.fillStyle='#9aa0a8';g.fillRect(14,16,36,4);break;
+    case 'chest':g.fillStyle='#9a6a3c';g.fillRect(12,26,40,22);g.fillStyle='#b5824a';g.fillRect(12,22,40,6);g.fillStyle='#5a4632';g.fillRect(28,30,8,8);g.fillStyle='#caa45e';g.fillRect(12,33,40,3);break;
+    case 'bed':g.fillStyle='#8a6238';g.fillRect(12,30,40,14);g.fillStyle='#d9a0a0';g.fillRect(12,24,16,12);g.fillStyle='#b5824a';g.fillRect(12,44,40,4);break;
+    case 'table':g.fillStyle='#9a6a3c';g.fillRect(12,28,40,8);g.fillStyle='#7a5230';g.fillRect(16,36,5,14);g.fillRect(43,36,5,14);break;
+    case 'door':g.fillStyle='#9a6a3c';g.fillRect(20,10,24,46);g.fillStyle='#7a5230';g.fillRect(20,10,24,3);g.fillStyle='#caa45e';g.beginPath();g.arc(40,33,3,0,TAU);g.fill();break;
+    case 'window':g.fillStyle='#9a6a3c';g.fillRect(14,14,36,36);g.fillStyle='#bfe8f0';g.fillRect(20,20,24,24);g.strokeStyle='#7a5230';g.lineWidth=3;g.beginPath();g.moveTo(32,20);g.lineTo(32,44);g.moveTo(20,32);g.lineTo(44,32);g.stroke();break;
+    case 'wall_wood':case 'wall_stone':case 'wall_brick':{const c=id==='wall_wood'?'#9a6a3c':id==='wall_stone'?'#8d9299':'#9a4f3c';g.fillStyle=c;g.fillRect(14,10,36,44);g.fillStyle='rgba(0,0,0,.18)';for(let i=0;i<4;i++)g.fillRect(16,14+i*10,32,2);break}
+    case 'floor':g.fillStyle='#9a6a3c';g.fillRect(12,22,40,20);g.fillStyle='#7a5230';g.strokeStyle='#7a5230';g.lineWidth=2;g.beginPath();g.moveTo(32,22);g.lineTo(32,42);g.moveTo(12,32);g.lineTo(52,32);g.stroke();break;
+    case 'roof':g.fillStyle='#7a3a2a';g.beginPath();g.moveTo(12,40);g.lineTo(32,14);g.lineTo(52,40);g.closePath();g.fill();g.fillStyle='#5a2a1f';g.beginPath();g.moveTo(12,40);g.lineTo(32,14);g.lineTo(22,40);g.closePath();g.fill();break;
+    case 'fence':g.fillStyle='#9a6a3c';g.fillRect(16,18,6,36);g.fillRect(42,18,6,36);g.fillRect(14,30,38,6);g.fillRect(14,42,38,6);break;
+    case 'sign':g.fillStyle='#8a6a42';g.fillRect(14,20,36,22);g.fillStyle='#5a4632';g.beginPath();g.moveTo(22,42);g.lineTo(22,56);g.moveTo(40,42);g.lineTo(40,56);g.stroke();g.strokeStyle='#2c1f10';g.lineWidth=2;g.strokeRect(18,24,28,14);break;
+    case 'totem':g.fillStyle='#7a5230';g.fillRect(24,8,16,48);g.fillStyle='#c9a06a';g.beginPath();g.arc(32,20,8,0,TAU);g.fill();g.fillStyle='#e23b4e';g.beginPath();g.arc(29,18,2,0,TAU);g.arc(35,18,2,0,TAU);g.fill();g.fillStyle='#3f7d33';g.fillRect(24,34,16,6);break;
+    case 'coins':g.fillStyle='#ffd23f';for(let i=0;i<3;i++){g.beginPath();g.arc(24+i*8,32,8,0,TAU);g.fill();g.fillStyle='#caa028';g.beginPath();g.arc(24+i*8,32,4,0,TAU);g.fill();g.fillStyle='#ffd23f'}break;
+    case 'relic':g.fillStyle='#8fd45e';g.beginPath();g.arc(32,32,16,0,TAU);g.fill();g.fillStyle='#3f7d33';g.beginPath();g.ellipse(32,32,8,12,0,0,TAU);g.fill();g.fillStyle='#d9f0b0';g.beginPath();g.arc(32,28,3,0,TAU);g.fill();break;
+    case 'foundation':g.fillStyle='#8d9299';g.fillRect(12,28,40,16);g.fillStyle='#6e737a';g.fillRect(12,28,40,4);g.strokeStyle='#5a5e64';g.lineWidth=2;g.beginPath();g.moveTo(32,28);g.lineTo(32,44);g.moveTo(12,36);g.lineTo(52,36);g.stroke();break;
+    case 'stairs':g.fillStyle='#9a6a3c';for(let i=0;i<4;i++)g.fillRect(14+i*6,44-i*8,40-i*12,8);break;
+    case 'torch_sconce':g.fillStyle='#7a5230';g.fillRect(30,22,6,30);g.fillStyle='#ff8c2e';g.beginPath();g.ellipse(33,18,7,11,0,0,TAU);g.fill();g.fillStyle='#ffd23f';g.beginPath();g.arc(33,16,3,0,TAU);g.fill();break;
+    case 'planter':g.fillStyle='#8d9299';g.fillRect(16,30,32,12);g.fillStyle='#3f7d33';g.beginPath();g.arc(28,26,6,0,TAU);g.arc(38,24,7,0,TAU);g.arc(33,20,5,0,TAU);g.fill();break;
+    case 'chair':g.fillStyle='#9a6a3c';g.fillRect(20,26,18,6);g.fillRect(20,32,5,22);g.fillRect(33,32,5,22);g.fillRect(20,18,18,6);break;
+    case 'shelf':g.fillStyle='#9a6a3c';g.fillRect(14,20,36,8);g.fillRect(14,34,36,8);g.fillStyle='#b5824a';g.fillRect(16,28,5,6);g.fillRect(40,28,5,6);break;
+    default:{
+      let h=0;for(let i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))>>>0;
+      const hue=h%360;g.fillStyle='hsl('+hue+',45%,55%)';g.beginPath();g.roundRect?g.roundRect(14,16,36,36,8):g.rect(14,16,36,36);g.fill();
+      g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.arc(26,28,4,0,TAU);g.fill();g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=3;g.beginPath();g.roundRect?g.roundRect(14,16,36,36,8):g.rect(14,16,36,36);g.stroke();
+    }break;
   }
   return c.toDataURL();
 }
-['hands','wood','stone','fiber','berries','meat_raw','meat_cooked','coal','iron_ore','sulfur','copper','hide','axe_stone','axe_iron','pick_stone','pick_iron','torch','campfire','bandage','armor'].forEach(id=>ICONS[id]=makeIcon(id));
+['hands','wood','stone','fiber','berries','meat_raw','meat_cooked','coal','iron_ore','sulfur','copper','hide','axe_stone','axe_iron','pick_stone','pick_iron','torch','campfire','bandage','armor','plank','charcoal','sand','clay','hemp','leather','cloth','rope','iron_ingot','copper_ingot','fish','cooked_fish','bread','stew','coins','relic','sword_wood','sword_stone','sword_iron','spear_wood','spear_stone','spear_iron','bow','arrow','shield_wood','shield_iron','armor_iron','workbench','furnace','chest','bed','table','chair','door','window','wall_wood','wall_stone','wall_brick','floor','roof','fence','sign','totem','foundation','stairs','torch_sconce','planter','shelf'].forEach(id=>ICONS[id]=makeIcon(id));
 
 /* ============================== ITEMS / RECIPES ============================== */
 const ITEMS={
@@ -570,7 +624,58 @@ const ITEMS={
   torch:{name:'Факел',desc:'Свет в ночи. Горит 150 секунд, пока в руке (F). Волки держатся дальше.',stack:1,tool:{kind:'torch',dmg:6,dur:150}},
   campfire:{name:'Костёр (набор)',desc:'Поставь ЛКМ на ровной земле. Готовит мясо, отпугивает волков.',stack:5,place:true},
   bandage:{name:'Бинт',desc:'Мгновенно восстанавливает 35 здоровья.',stack:10,use:{hp:35}},
-  armor:{name:'Кожаная броня',desc:'Используй, чтобы надеть. Поглощает 35% урона, изнашивается.',stack:1,use:{armor:100}}
+  armor:{name:'Кожаная броня',desc:'Используй, чтобы надеть. Поглощает 35% урона, изнашивается.',stack:1,use:{armor:100}},
+  /* ---- новые ресурсы ---- */
+  plank:{name:'Доски',desc:'Обработанная древесина. Основа построек.',stack:99},
+  charcoal:{name:'Древесный уголь',desc:'Из печи. Горит дольше обычного угля.',stack:99},
+  sand:{name:'Песок',desc:'С пляжа. Для стекла и кирпича.',stack:99},
+  clay:{name:'Глина',desc:'У воды. Для кирпича и горшков.',stack:99},
+  hemp:{name:'Конопля',desc:'Прочное волокно. Для ткани и верёвки.',stack:99},
+  leather:{name:'Кожа',desc:'Дублёная шкура. Для брони и луков.',stack:99},
+  cloth:{name:'Ткань',desc:'Тканая ткань. Для кроватей и парусов.',stack:99},
+  rope:{name:'Верёвка',desc:'Скрученное волокно. Для луков и ловушек.',stack:99},
+  iron_ingot:{name:'Железный слиток',desc:'Выплавлен в печи из железной руды.',stack:99},
+  copper_ingot:{name:'Медный слиток',desc:'Выплавлен в печи из медной руды.',stack:99},
+  fish:{name:'Свежая рыба',desc:'Поймана у воды. Пожарь у костра.',stack:20,food:{hunger:8,hp:-2}},
+  cooked_fish:{name:'Жареная рыба',desc:'Сочная и питательная. +28 сытости.',stack:20,food:{hunger:28,hp:8}},
+  bread:{name:'Хлеб',desc:'Выпечен из зерна. +30 сытости, +5 здоровья.',stack:20,food:{hunger:30,hp:5}},
+  stew:{name:'Похлёбка',desc:'Горячее блюдо. +45 сытости, +15 здоровья.',stack:10,food:{hunger:45,hp:15}},
+  coins:{name:'Монеты',desc:'Валюта племён. На них можно торговать.',stack:999},
+  relic:{name:'Реликвия племени',desc:'Древняя святыня. Ценится у обоих племён.',stack:10},
+  /* ---- новое оружие ---- */
+  sword_wood:{name:'Деревянный меч',desc:'Урон 16. Лёгкий и быстрый.',stack:1,tool:{kind:'sword',dmg:16,dur:80}},
+  sword_stone:{name:'Каменный меч',desc:'Урон 24. Острый камень.',stack:1,tool:{kind:'sword',dmg:24,dur:120}},
+  sword_iron:{name:'Железный меч',desc:'Урон 40, прочность 300. Верный друг в бою.',stack:1,tool:{kind:'sword',dmg:40,dur:300}},
+  spear_wood:{name:'Деревянное копьё',desc:'Урон 14, дальний удар.',stack:1,tool:{kind:'spear',dmg:14,dur:80}},
+  spear_stone:{name:'Каменное копьё',desc:'Урон 22, дальний удар.',stack:1,tool:{kind:'spear',dmg:22,dur:120}},
+  spear_iron:{name:'Железное копьё',desc:'Урон 36, дальний удар, прочность 280.',stack:1,tool:{kind:'spear',dmg:36,dur:280}},
+  bow:{name:'Лук',desc:'Стреляет стрелами (ЛКМ). Нужны стрелы.',stack:1,tool:{kind:'bow',dmg:30,dur:200}},
+  arrow:{name:'Стрела',desc:'Боеприпас для лука. Урон 30.',stack:99},
+  shield_wood:{name:'Деревянный щит',desc:'Блокирует 40% урона. Пассивно в руке.',stack:1,tool:{kind:'shield',dmg:4,dur:150}},
+  shield_iron:{name:'Железный щит',desc:'Блокирует 65% урона. Пассивно в руке.',stack:1,tool:{kind:'shield',dmg:8,dur:300}},
+  armor_iron:{name:'Железная броня',desc:'Используй, чтобы надеть. Поглощает 55% урона.',stack:1,use:{armor:220}},
+  /* ---- строения (ставятся ЛКМ) ---- */
+  workbench:{name:'Верстак',desc:'Ставится ЛКМ. Открывает продвинутый крафт рядом.',stack:5,place:true},
+  furnace:{name:'Печь',desc:'Ставится ЛКМ. Плавит руду в слитки (E — открыть).',stack:5,place:true},
+  chest:{name:'Сундук',desc:'Ставится ЛКМ. Хранилище на 27 слотов (E — открыть).',stack:5,place:true},
+  bed:{name:'Кровать',desc:'Ставится ЛКМ. Ночью — пропустить время (E).',stack:5,place:true},
+  table:{name:'Стол',desc:'Ставится ЛКМ. Декор и точка крафта.',stack:10,place:true},
+  chair:{name:'Стул',desc:'Ставится ЛКМ. Садиться — E.',stack:10,place:true},
+  door:{name:'Дверь',desc:'Ставится ЛКМ. Открывается/закрывается (E).',stack:10,place:true},
+  window:{name:'Окно',desc:'Ставится ЛКМ. Стена с проёмом.',stack:10,place:true},
+  wall_wood:{name:'Деревянная стена',desc:'Ставится ЛКМ. Часть дома.',stack:20,place:true},
+  wall_stone:{name:'Каменная стена',desc:'Ставится ЛКМ. Прочная стена.',stack:20,place:true},
+  wall_brick:{name:'Кирпичная стена',desc:'Ставится ЛКМ. Красивая и прочная.',stack:20,place:true},
+  floor:{name:'Пол',desc:'Ставится ЛКМ. Выравнивает пол дома.',stack:20,place:true},
+  roof:{name:'Крыша',desc:'Ставится ЛКМ. Наклонная крыша.',stack:20,place:true},
+  fence:{name:'Забор',desc:'Ставится ЛКМ. Ограждение.',stack:20,place:true},
+  sign:{name:'Табличка',desc:'Ставится ЛКМ. Метка территории.',stack:10,place:true},
+  totem:{name:'Тотем',desc:'Ставится ЛКМ. Отпугивает диких зверей.',stack:5,place:true},
+  foundation:{name:'Фундамент',desc:'Ставится ЛКМ. Основа дома.',stack:20,place:true},
+  stairs:{name:'Лестница',desc:'Ставится ЛКМ. Подъём на второй этаж.',stack:10,place:true},
+  torch_sconce:{name:'Настенный факел',desc:'Ставится ЛКМ. Светит постоянно.',stack:10,place:true},
+  planter:{name:'Грядка',desc:'Ставится ЛКМ. Сажай ягоды (E).',stack:10,place:true},
+  shelf:{name:'Полка',desc:'Ставится ЛКМ. Хранение на виду.',stack:10,place:true}
 };
 const RECIPES=[
   {out:'axe_stone',req:{wood:3,stone:4},note:'Урон 20 · прочность 100'},
@@ -581,7 +686,52 @@ const RECIPES=[
   {out:'campfire',req:{wood:6,stone:4},note:'Ставится ЛКМ · готовит мясо'},
   {out:'bandage',req:{fiber:5},note:'+35 здоровья'},
   {out:'armor',req:{hide:6},note:'−35% входящего урона'},
-  {out:'meat_cooked',req:{meat_raw:1},fire:true,note:'Нужен горящий костёр рядом'}
+  {out:'meat_cooked',req:{meat_raw:1},fire:true,note:'Нужен горящий костёр рядом'},
+  /* ---- материалы ---- */
+  {out:'plank',req:{wood:2},note:'2 доски из 2 дерева'},
+  {out:'rope',req:{fiber:3},note:'Верёвка из волокна'},
+  {out:'cloth',req:{fiber:4},note:'Ткань из волокна'},
+  {out:'leather',req:{hide:2},note:'Кожа из шкур'},
+  {out:'charcoal',req:{wood:3},fire:true,note:'Уголь из дерева (костёр)'},
+  {out:'iron_ingot',req:{iron_ore:2},furnace:true,note:'Слиток в печи'},
+  {out:'copper_ingot',req:{copper:2},furnace:true,note:'Слиток в печи'},
+  {out:'cooked_fish',req:{fish:1},fire:true,note:'Нужен горящий костёр рядом'},
+  {out:'bread',req:{fiber:2,berries:2},fire:true,note:'Хлеб из ягод и волокна'},
+  {out:'stew',req:{meat_raw:1,berries:2},fire:true,note:'Похлёбка из мяса и ягод'},
+  /* ---- оружие ---- */
+  {out:'sword_wood',req:{wood:5},note:'Урон 16'},
+  {out:'sword_stone',req:{wood:3,stone:5},note:'Урон 24'},
+  {out:'sword_iron',req:{wood:3,iron_ingot:4},note:'Урон 40 · прочность 300'},
+  {out:'spear_wood',req:{wood:4,fiber:2},note:'Урон 14 · дальний'},
+  {out:'spear_stone',req:{wood:4,stone:3,fiber:2},note:'Урон 22 · дальний'},
+  {out:'spear_iron',req:{wood:4,iron_ingot:3,fiber:2},note:'Урон 36 · дальний'},
+  {out:'bow',req:{wood:5,rope:2,leather:1},note:'Нужны стрелы'},
+  {out:'arrow',req:{wood:1,stone:1,fiber:1},note:'×4 стрелы'},
+  {out:'shield_wood',req:{plank:6},note:'−40% урона'},
+  {out:'shield_iron',req:{plank:4,iron_ingot:4},note:'−65% урона'},
+  {out:'armor_iron',req:{iron_ingot:8,leather:2},note:'−55% урона'},
+  /* ---- строения ---- */
+  {out:'workbench',req:{plank:6},note:'Ставится ЛКМ'},
+  {out:'furnace',req:{stone:12},note:'Ставится ЛКМ · плавит руду'},
+  {out:'chest',req:{plank:8,iron_ingot:1},note:'Ставится ЛКМ · 27 слотов'},
+  {out:'bed',req:{plank:6,cloth:3},note:'Ставится ЛКМ · сон ночью'},
+  {out:'table',req:{plank:4},note:'Ставится ЛКМ'},
+  {out:'chair',req:{plank:2},note:'Ставится ЛКМ'},
+  {out:'door',req:{plank:4},note:'Ставится ЛКМ'},
+  {out:'window',req:{plank:3,sand:2},note:'Ставится ЛКМ'},
+  {out:'wall_wood',req:{plank:4},note:'Ставится ЛКМ'},
+  {out:'wall_stone',req:{stone:8},note:'Ставится ЛКМ'},
+  {out:'wall_brick',req:{clay:4,sand:2},note:'Ставится ЛКМ'},
+  {out:'floor',req:{plank:3},note:'Ставится ЛКМ'},
+  {out:'roof',req:{plank:4,cloth:1},note:'Ставится ЛКМ'},
+  {out:'fence',req:{plank:2},note:'Ставится ЛКМ'},
+  {out:'sign',req:{plank:2},note:'Ставится ЛКМ'},
+  {out:'totem',req:{wood:6,stone:4},note:'Ставится ЛКМ · отпугивает зверей'},
+  {out:'foundation',req:{stone:6,plank:2},note:'Ставится ЛКМ'},
+  {out:'stairs',req:{plank:5},note:'Ставится ЛКМ'},
+  {out:'torch_sconce',req:{wood:2,coal:1,fiber:1},note:'Ставится ЛКМ · свет'},
+  {out:'planter',req:{plank:3,clay:2},note:'Ставится ЛКМ · грядка'},
+  {out:'shelf',req:{plank:4},note:'Ставится ЛКМ'}
 ];
 const RES_NAME={pine:'Сосна',leaf:'Дерево',palm:'Пальма',rock:'Камень',coal:'Угольная жила',iron:'Железная жила',sulfur:'Серная жила',copper:'Медная жила',bush:'Ягодный куст',fiber:'Волокнистая трава'};
 
@@ -1515,10 +1665,12 @@ function updateFires(dt,t){
   /* cooking queue */
   if(cookQueue>0){
     const f=nearestFire(3.4);
-    if(!f||f.fuel<=0||countItem('meat_raw')<=0){cookQueue=0}
+    const rawId=cookKind==='fish'?'fish':'meat_raw';
+    const doneId=cookKind==='fish'?'cooked_fish':'meat_cooked';
+    if(!f||f.fuel<=0||countItem(rawId)<=0){cookQueue=0}
     else{cookT-=dt;if(cookT<=0){cookT=.8;
-      if(removeItems({meat_raw:1})){addItem('meat_cooked',1);onCook();SFX.sizzle();burstChips(f.x,f.y+1,f.z,0xffd23f,4,1.5)}
-      cookQueue--;if(cookQueue<=0)toast('Мясо готово!','good');
+      if(removeItems({[rawId]:1})){addItem(doneId,1);if(cookKind==='meat')onCook();SFX.sizzle();burstChips(f.x,f.y+1,f.z,0xffd23f,4,1.5)}
+      cookQueue--;if(cookQueue<=0)toast((cookKind==='fish'?'Рыба':'Мясо')+' готово!','good',doneId);
     }}
   }
 }
@@ -1528,6 +1680,364 @@ function nearestFire(r){
   return best;
 }
 
+/* ============================== STRUCTURES (постройки) ============================== */
+const structures=[]; /* {type,x,z,y,yaw,g,data} */
+const STRUCT_MAX=120;
+function mat(c,flat){return new THREE.MeshPhongMaterial({color:c,flatShading:flat!==false})}
+function box(w,h,d,c,x,y,z,ry){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x||0,y||0,z||0);if(ry)m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;return m}
+function cyl(rt,rb,h,seg,c,x,y,z,rx,rz){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||8),mat(c));m.position.set(x||0,y||0,z||0);if(rx)m.rotation.x=rx;if(rz)m.rotation.z=rz;m.castShadow=true;m.receiveShadow=true;return m}
+const STRUCT_BUILDERS={
+  workbench(g){g.add(box(1.6,.12,1,0x9a6a3c,0,.85,0));g.add(box(1.5,.08,.9,0xb5824a,0,.95,0));g.add(box(.12,.8,.12,0x7a5230,-.65,.4,-.35));g.add(box(.12,.8,.12,0x7a5230,.65,.4,-.35));g.add(box(.12,.8,.12,0x7a5230,-.65,.4,.35));g.add(box(.12,.8,.12,0x7a5230,.65,.4,.35));g.add(box(.5,.06,.3,0xcaa45e,-.3,1.02,.1,.3))},
+  furnace(g){g.add(box(1.2,1.1,1.2,0x6e737a,0,.55,0));g.add(box(1.3,.12,1.3,0x4a4e54,0,1.15,0));g.add(box(.7,.5,.1,0x2a2c30,0,.4,.62));const glow=box(.5,.3,.06,0xff8c2e,0,.4,.66);glow.material=new THREE.MeshBasicMaterial({color:0xff8c2e});g.add(glow);g.add(box(.3,.5,.06,0x9aa0a8,.4,.35,.62));g.add(cyl(.12,.12,.5,6,0x3a3d42,0,1.4,0))},
+  chest(g){g.add(box(1.1,.6,1.1,0x9a6a3c,0,.3,0));const lid=box(1.16,.14,1.16,0xb5824a,0,.67,-.55);lid.geometry.translate(0,0,.55);g.add(lid);g.add(box(1.14,.08,1.14,0x5a4632,0,.55,0));g.add(box(.14,.16,.06,0xcaa45e,0,.6,.58));g.userData.lid=lid},
+  bed(g){g.add(box(1.1,.25,2.2,0x7a5230,0,.15,0));g.add(box(1,.15,2,0xd9a0a0,0,.32,0));g.add(box(1,.12,.5,0xe8e2d0,0,.38,-.7));g.add(box(1.1,.7,.12,0x7a5230,0,.5,-1.05))},
+  table(g){g.add(box(1.4,.1,.9,0x9a6a3c,0,.75,0));g.add(box(.12,.7,.12,0x7a5230,-.55,.35,-.3));g.add(box(.12,.7,.12,0x7a5230,.55,.35,-.3));g.add(box(.12,.7,.12,0x7a5230,-.55,.35,.3));g.add(box(.12,.7,.12,0x7a5230,.55,.35,.3))},
+  chair(g){g.add(box(.5,.08,.5,0x9a6a3c,0,.45,0));g.add(box(.5,.5,.08,0x9a6a3c,0,.75,-.22));g.add(box(.08,.45,.08,0x7a5230,-.2,.22,-.2));g.add(box(.08,.45,.08,0x7a5230,.2,.22,-.2));g.add(box(.08,.45,.08,0x7a5230,-.2,.22,.2));g.add(box(.08,.45,.08,0x7a5230,.2,.22,.2))},
+  door(g){const piv=new THREE.Group();piv.position.set(-.5,0,-.05);const d=box(1,2.1,.08,0x9a6a3c,.5,1.05,0);piv.add(d);piv.add(box(.08,.08,.1,0xcaa45e,.85,1.05,.06));g.add(piv);g.add(box(.12,2.2,.12,0x7a5230,-.55,1.1,0));g.add(box(.12,2.2,.12,0x7a5230,.55,1.1,0));g.userData.piv=piv;g.userData.open=0},
+  window(g){g.add(box(1.4,2.2,.12,0x9a6a3c,0,1.1,0));g.add(box(1.1,1.1,.06,0xbfe8f0,0,1.3,0));g.add(box(.06,1.1,.08,0x7a5230,0,1.3,0));g.add(box(1.1,.06,.08,0x7a5230,0,1.3,0))},
+  wall_wood(g){g.add(box(2.4,2.2,.14,0x9a6a3c,0,1.1,0));g.add(box(2.5,.16,.2,0x7a5230,0,2.2,0));g.add(box(2.5,.16,.2,0x7a5230,0,.08,0))},
+  wall_stone(g){g.add(box(2.4,2.2,.2,0x8d9299,0,1.1,0));g.add(box(2.5,.18,.26,0x6e737a,0,2.2,0));g.add(box(2.5,.18,.26,0x6e737a,0,.09,0))},
+  wall_brick(g){g.add(box(2.4,2.2,.18,0x9a4f3c,0,1.1,0));g.add(box(2.5,.16,.24,0x7a3a2a,0,2.2,0));g.add(box(2.5,.16,.24,0x7a3a2a,0,.08,0))},
+  floor(g){g.add(box(2.4,.14,2.4,0x9a6a3c,0,.07,0));g.add(box(2.4,.02,2.4,0xb5824a,0,.15,0))},
+  roof(g){const r1=box(2.6,.08,1.6,0x7a3a2a,0,1.2,-.6);r1.rotation.x=.5;g.add(r1);const r2=box(2.6,.08,1.6,0x7a3a2a,0,1.2,.6);r2.rotation.x=-.5;g.add(r2);g.add(box(2.6,.1,.15,0x5a2a1f,0,1.55,0))},
+  fence(g){g.add(box(.1,1.1,.1,0x9a6a3c,-1,0.55,0));g.add(box(.1,1.1,.1,0x9a6a3c,1,0.55,0));g.add(box(.1,1.1,.1,0x9a6a3c,0,0.55,0));g.add(box(2.2,.08,.06,0x7a5230,0,.85,0));g.add(box(2.2,.08,.06,0x7a5230,0,.45,0))},
+  sign(g){g.add(box(.1,1.2,.1,0x7a5230,0,.6,0));g.add(box(1,.6,.08,0x8a6a42,0,1.1,0));g.add(box(.9,.08,.1,0x5a4632,0,1.1,0))},
+  totem(g){g.add(cyl(.25,.3,2.2,8,0x7a5230,0,1.1,0));g.add(box(.5,.5,.5,0xc9a06a,0,1.8,0));g.add(box(.4,.3,.4,0x3f7d33,0,1.2,0));g.add(box(.6,.2,.6,0x8d9299,0,.1,0))},
+  foundation(g){g.add(box(2.4,.3,2.4,0x8d9299,0,.15,0));g.add(box(2.5,.06,2.5,0x6e737a,0,.32,0))},
+  stairs(g){for(let i=0;i<4;i++)g.add(box(.9,.18,.5,0x9a6a3c,0,.09+i*.18,-.75+i*.5))},
+  torch_sconce(g){g.add(box(.1,.5,.1,0x7a5230,0,.25,0));const fl=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));fl.position.set(0,.65,0);fl.scale.set(.5,.7,1);g.add(fl);g.userData.flame=fl;const li=new THREE.PointLight(0xffa64d,.8,10,2);li.position.set(0,.7,0);g.add(li);g.userData.light=li},
+  planter(g){g.add(box(1.4,.35,.7,0x8d9299,0,.18,0));g.add(box(1.3,.08,.6,0x5a4632,0,.38,0));g.add(box(.3,.25,.3,0x3f7d33,-.35,.5,0));g.add(box(.3,.25,.3,0x3f7d33,.35,.5,0))},
+  shelf(g){g.add(box(1.2,.08,.4,0x9a6a3c,0,.5,0));g.add(box(1.2,.08,.4,0x9a6a3c,0,1,0));g.add(box(.08,.5,.4,0x7a5230,-.55,.25,0));g.add(box(.08,.5,.4,0x7a5230,.55,.25,0));g.add(box(.08,.5,.4,0x7a5230,-.55,.75,0));g.add(box(.08,.5,.4,0x7a5230,.55,.75,0))}
+};
+function buildStructure(type,x,z,yaw,data){
+  const y=heightAt(x,z);
+  const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=yaw||0;
+  if(STRUCT_BUILDERS[type])STRUCT_BUILDERS[type](g);
+  scene.add(g);
+  const s={type,x,z,y,yaw:yaw||0,g,data:data||{}};
+  structures.push(s);return s;
+}
+function removeStructure(s){
+  scene.remove(s.g);
+  const i=structures.indexOf(s);if(i>=0)structures.splice(i,1);
+}
+function nearestStructure(x,z,r,type){
+  let best=null,bd=r*r;
+  for(const s of structures){if(type&&s.type!==type)continue;const d=dist2(s.x,s.z,x,z);if(d<bd){bd=d;best=s}}
+  return best;
+}
+function structureAt(x,z,r){
+  for(const s of structures)if(dist2(s.x,s.z,x,z)<r*r)return s;
+  return null;
+}
+function updateStructures(dt,t){
+  for(const s of structures){
+    if(s.type==='torch_sconce'&&s.g.userData.flame){
+      const fl=s.g.userData.flame;const sc=.45+Math.sin(t*12+s.x)*.08+rnd()*.04;
+      fl.scale.set(sc,sc*1.4,1);
+      if(s.g.userData.light)s.g.userData.light.intensity=.7+Math.sin(t*10+s.z)*.15;
+    }
+    if(s.type==='door'&&s.g.userData.piv){
+      const target=s.data.open?1:0;
+      s.g.userData.piv.rotation.y=lerp(s.g.userData.piv.rotation.y,target*1.9,.12);
+    }
+    if(s.type==='furnace'&&s.data.smeltT>0){
+      s.data.smeltT-=dt;
+      if(s.data.smeltT<=0){
+        const out=s.data.smeltOut;
+        if(out){addItem(out,1);toast(ITEMS[out].name+' готов!','good',out);SFX.craft()}
+        s.data.smeltOut=null;
+      }
+    }
+  }
+}
+/* ============================== CHEST / SLEEP / ARROWS ============================== */
+let chestStruct=null;
+function openChest(s){
+  chestStruct=s;
+  if(s.g&&s.g.userData.lid)s.g.userData.lid.rotation.x=-1.2;
+  if(!s.data.inv)s.data.inv=new Array(27).fill(null);
+  openInventory();
+  ensureChestUI();renderChestUI();
+  toast('Сундук: клик по предмету — забрать · Shift+клик в рюкзаке — положить','info','chest');
+}
+function ensureChestUI(){
+  if($('chestBox')){$('chestBox').style.display='';return}
+  const box=document.createElement('div');box.id='chestBox';box.style.cssText='margin-top:14px';
+  box.innerHTML='<h3 style="font-size:15px;margin:0 0 8px">📦 СУНДУК</h3><div id="chestGrid" style="display:grid;grid-template-columns:repeat(9,58px);gap:7px"></div><div style="font-size:12px;color:var(--muted);margin-top:6px">Клик — забрать всё · Shift+клик в рюкзаке — положить</div>';
+  $('invLeft').appendChild(box);
+}
+function renderChestUI(){
+  if(!chestStruct)return;
+  const g=$('chestGrid');if(!g)return;
+  g.innerHTML='';
+  const invA=chestStruct.data.inv;
+  for(let i=0;i<27;i++){
+    const d=document.createElement('div');d.className='slot';d.style.cssText='width:58px;height:58px';
+    const it=invA[i];
+    if(it){d.innerHTML='<img src="'+ICONS[it.id]+'" draggable="false" alt="">'+(it.count>1?'<span class="cnt">'+it.count+'</span>':'');
+      d.title=ITEMS[it.id].name;
+      d.addEventListener('click',()=>{
+        const cur=invA[i];if(!cur)return;
+        if(!canAdd(cur.id,1)){toast('Рюкзак полон','warn');return}
+        const left=addItem(cur.id,cur.count,cur.dur);
+        if(left>0)cur.count=left;else invA[i]=null;
+        renderChestUI();invDirty=true;renderInventory();SFX.ui();
+      });
+    }
+    g.appendChild(d);
+  }
+}
+function chestDeposit(i){
+  if(!chestStruct)return false;
+  const it=inv[i];if(!it)return true;
+  if(!chestStruct.data.inv)chestStruct.data.inv=new Array(27).fill(null);
+  const arr=chestStruct.data.inv;const max=ITEMS[it.id].stack;
+  if(max>1)for(const s of arr){if(s&&s.id===it.id&&s.count<max){const t=Math.min(max-s.count,it.count);s.count+=t;it.count-=t;if(it.count<=0)break}}
+  if(it.count>0){const idx=arr.findIndex(s=>!s);if(idx>=0){arr[idx]={id:it.id,count:it.count};if(it.dur!=null)arr[idx].dur=it.dur;it.count=0}}
+  if(it.count<=0)inv[i]=null;
+  invDirty=true;renderChestUI();renderInventory();SFX.ui();return true;
+}
+function closeChest(){chestStruct=null;const b=$('chestBox');if(b)b.style.display='none'}
+function sleepUntilMorning(){
+  const h=world.hours;
+  let adv=0;
+  if(h>=18)adv=(24-h)+6;else if(h<6)adv=6-h;else{toast('Спать можно только ночью (после 18:00)','warn');return}
+  worldTime+=adv*480*0.35; /* ускоренный сон */
+  world.hours=6;
+  player.hp=clamp(player.hp+35,0,player.maxHp);player.hunger=clamp(player.hunger-18,0,100);player.stam=100;
+  toast('Ты выспался. +35 HP','good','bed');SFX.heal();saveGame(true);
+}
+const arrowsArr=[];
+function shootArrow(){
+  if(countItem('arrow')<=0){toast('Нет стрел! Скрафти стрелы','warn');SFX.dull();return false}
+  removeItems({arrow:1});
+  getForward(FWD);
+  const g=new THREE.Group();
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.7,5),new THREE.MeshPhongMaterial({color:0x9a6a3c}));
+  shaft.rotation.x=Math.PI/2;g.add(shaft);
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.05,.16,5),new THREE.MeshPhongMaterial({color:0xc9cfd6}));
+  tip.rotation.x=Math.PI/2;tip.position.z=.4;g.add(tip);
+  const sx=player.pos.x+FWD.x*.8,sy=player.pos.y+1.5,sz=player.pos.z+FWD.z*.8;
+  g.position.set(sx,sy,sz);g.lookAt(sx+FWD.x,sy+FWD.y,sz+FWD.z);scene.add(g);
+  arrowsArr.push({g,x:sx,y:sy,z:sz,vx:FWD.x*38,vy:FWD.y*38,vz:FWD.z*38,life:3});
+  SFX.shoot?SFX.shoot():SFX.punchW();
+  wearTool(selItem());
+  return true;
+}
+function updateArrows(dt){
+  for(let i=arrowsArr.length-1;i>=0;i--){
+    const a=arrowsArr[i];a.life-=dt;a.vy-=9.8*dt*.25;
+    a.x+=a.vx*dt;a.y+=a.vy*dt;a.z+=a.vz*dt;
+    a.g.position.set(a.x,a.y,a.z);
+    a.g.lookAt(a.x+a.vx,a.y+a.vy,a.z+a.vz);
+    let hit=false;
+    for(const e of enemies){if(!e.dead&&Math.abs(e.x-a.x)<1&&Math.abs(e.y+1-a.y)<1.6&&Math.abs(e.z-a.z)<1){damageEnemy(e,30,a.vx*.01,a.vz*.01);hit=true;break}}
+    if(!hit&&typeof tribes!=='undefined')for(const n of tribes){if(!n.dead&&Math.abs(n.x-a.x)<1&&Math.abs(n.y+1-a.y)<1.8&&Math.abs(n.z-a.z)<1){damageTribe(n,30);hit=true;break}}
+    if(hit||a.life<=0||a.y<heightAt(a.x,a.z)){scene.remove(a.g);arrowsArr.splice(i,1)}
+  }
+}
+/* ============================== TRIBES (племена) ============================== */
+const TRIBES={
+  sun:{name:'Солнечные',emoji:'☀️',good:true,color:0xe8b13c,cloth:0xf2c94c,hp:90,speed:2.6,dmg:0,desc:'Добрые охотники. Лечат и дают еду.'},
+  river:{name:'Речные',emoji:'🌿',good:true,color:0x3f9e4d,cloth:0x2f7d5a,hp:80,speed:2.8,dmg:6,desc:'Мирные собиратели. Дают ягоды и волокно.'},
+  ash:{name:'Пепельные',emoji:'🔥',good:false,color:0xc0392b,cloth:0x4a2c2c,hp:110,speed:3.6,dmg:14,desc:'Враждебные. Нападают и грабят.'},
+  night:{name:'Ночные Псы',emoji:'🌙',good:false,color:0x5b2a86,cloth:0x2c2340,hp:130,speed:4.0,dmg:18,desc:'Самые опасные. Охотятся ночью.'}
+};
+const tribes=[];
+function makeNameSprite(text,color){
+  const c=document.createElement('canvas');c.width=256;c.height=56;const g=c.getContext('2d');
+  g.font='700 26px Rubik';g.textAlign='center';
+  g.fillStyle='rgba(0,0,0,.45)';const w=Math.min(250,g.measureText(text).width+24);g.fillRect(128-w/2,8,w,38);
+  g.fillStyle=color||'#fff';g.fillText(text,128,35);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));
+  s.scale.set(2.2,.48,1);s.position.y=2.25;return s;
+}
+function buildNPCMesh(key){
+  const T=TRIBES[key];const g=new THREE.Group();
+  const parts={};
+  const add=(name,mesh,x,y,z)=>{mesh.position.set(x,y,z);mesh.castShadow=true;mesh.name=name;g.add(mesh);parts[name]=mesh;return mesh};
+  add('legL',new THREE.Mesh(new THREE.BoxGeometry(.16,.75,.16),mat(0x5a4632)),-.14,.38,0);
+  add('legR',new THREE.Mesh(new THREE.BoxGeometry(.16,.75,.16),mat(0x5a4632)),.14,.38,0);
+  add('body',new THREE.Mesh(new THREE.BoxGeometry(.55,.7,.3),mat(T.cloth)),0,1.1,0);
+  add('head',new THREE.Mesh(new THREE.BoxGeometry(.38,.38,.38),mat(0xc98a5a)),0,1.68,0);
+  /* hair / headband in tribe color */
+  add('band',new THREE.Mesh(new THREE.BoxGeometry(.42,.1,.42),mat(T.color)),0,1.82,0);
+  add('armL',new THREE.Mesh(new THREE.BoxGeometry(.13,.65,.13),mat(0xc98a5a)),-.36,1.12,0);
+  add('armR',new THREE.Mesh(new THREE.BoxGeometry(.13,.65,.13),mat(0xc98a5a)),.36,1.12,0);
+  /* spear in right arm */
+  const spear=new THREE.Group();
+  const sh=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.6,5),mat(0x7a5230));spear.add(sh);
+  const hd=new THREE.Mesh(new THREE.ConeGeometry(.06,.28,4),mat(T.good?0x9aa0a8:0xd8dde3));hd.position.y=.92;spear.add(hd);
+  spear.position.set(.42,1.15,.15);spear.rotation.x=.25;g.add(spear);parts.spear=spear;
+  if(!T.good){const sh2=box(.5,.6,.06,T.color,-.42,1.1,.18);g.add(sh2)}
+  const headdress=new THREE.Mesh(new THREE.ConeGeometry(.18,.35,6),mat(T.color));headdress.position.y=2.02;g.add(headdress);
+  g.add(makeNameSprite(T.emoji+' '+T.name,T.good?'#b8f5a3':'#ffb0a0'));
+  return {g,parts};
+}
+function spawnTribe(key,x,z){
+  const T=TRIBES[key];const {g,parts}=buildNPCMesh(key);
+  const y=heightAt(x,z);g.position.set(x,y,z);scene.add(g);
+  const n={key,T,g,parts,x,z,y,homeX:x,homeZ:z,yaw:rnd()*TAU,hp:T.hp,maxHp:T.hp,state:'wander',t:0,cd:0,flash:0,knockX:0,knockZ:0,wanderT:0,dir:rnd()*TAU,phase:rnd()*10,dead:false,deadT:0,aggro:false,speedWalk:0};
+  tribes.push(n);return n;
+}
+function clearTribes(){for(const n of tribes)scene.remove(n.g);tribes.length=0}
+function randomLandSpot(rng,minR,maxR){
+  for(let i=0;i<50;i++){
+    const a=rng()*TAU,r=minR+rng()*(maxR-minR);
+    const x=spawnPos.x+Math.cos(a)*r,z=spawnPos.z+Math.sin(a)*r;
+    if(Math.hypot(x,z)>940)continue;
+    const h=heightAt(x,z);
+    if(h>2&&h<38&&slopeAt(x,z)<.45)return{x,z};
+  }
+  return null;
+}
+function initTribes(){
+  clearTribes();
+  const r=mulberry((worldSeed||12345)^0x71be5);
+  /* good camps */
+  for(const key of['sun','river']){
+    const s=randomLandSpot(r,180,650);if(!s)continue;
+    for(let i=0;i<3;i++){const x=s.x+(r()-.5)*22,z=s.z+(r()-.5)*22;if(heightAt(x,z)>1)spawnTribe(key,x,z)}
+    /* camp decor: totem + fire hint */
+    buildStructure('totem',s.x,s.z,r()*TAU);
+  }
+  for(const key of['ash','night']){
+    const s=randomLandSpot(r,350,850);if(!s)continue;
+    for(let i=0;i<2+(r()<.5?1:0);i++){const x=s.x+(r()-.5)*18,z=s.z+(r()-.5)*18;if(heightAt(x,z)>1)spawnTribe(key,x,z)}
+  }
+  /* lone wanderers appear near player over time via director */
+}
+function damageTribe(n,dmg){
+  if(n.dead)return;
+  n.hp-=dmg;n.flash=.15;n.knockX+=(n.x-player.pos.x)*.15;n.knockZ+=(n.z-player.pos.z)*.15;
+  burstChips(n.x,n.y+1.2,n.z,0xd23c3c,8,3);
+  dmgNumber(n.x,n.y+2,n.z,dmg,n.T.good?'#ffd23f':'#ff8a8a');
+  SFX.punchH();hitmarker();
+  if(n.hp<=0){
+    n.dead=true;n.deadT=0;stats.kills++;questEvent();
+    if(n.T.good){toast('Ты убил мирного из племени '+n.T.name+'! Остальные враждебны…','warn');for(const o of tribes)if(o!==n&&o.T.good&&!o.dead)o.aggro=true}
+    else{toast(n.T.name+' повержен! Добыча: монеты','good','coins');spawnDrop('coins',ri(2,5),n.x,n.y+1,n.z,(rnd()-.5)*3,3,(rnd()-.5)*3);if(rnd()<.3)spawnDrop('relic',1,n.x,n.y+1,n.z,0,3.5,0)}
+    spawnDrop('meat_raw',1,n.x,n.y+1,n.z,(rnd()-.5)*2,3,(rnd()-.5)*2);
+  }else if(!n.T.good||n.aggro){n.state='chase';n.aggro=true}
+}
+function tribeInteract(n){
+  if(n.dead)return;
+  if(!n.T.good&&!n.aggro){
+    /* hostile may be talked down if player unarmed? keep simple: warn */
+    if(countItem('meat_cooked')>0&&rnd()<.8){removeItems({meat_cooked:1});n.aggro=false;n.state='wander';toast(n.T.name+': «Еда принята. Живи.»','good');giveItems({coins:1});return}
+    toast(n.T.emoji+' '+n.T.name+': «Убирайся с нашей земли!»','warn');n.aggro=true;n.state='chase';SFX.growl(0);return;
+  }
+  if(n.key==='sun'){
+    if(n.hp<n.maxHp||player.hp<player.maxHp){player.hp=clamp(player.hp+30,0,player.maxHp);toast('☀️ Солнечные наложили повязку: +30 HP','good','bandage');SFX.heal()}
+    else{giveItems({berries:2});toast('☀️ Солнечные: «Возьми ягод»','good')}
+    if(countItem('meat_raw')>0){removeItems({meat_raw:1});giveItems({cooked_fish:1});toast('Обменяли сырое мясо на рыбу','info')}
+  }else if(n.key==='river'){
+    giveItems({berries:2,fiber:1});toast('🌿 Речные подарили ягоды и волокно','good');
+    if(countItem('wood')>0){removeItems({wood:2});giveItems({bandage:1});toast('Травник дал бинт за дерево','info')}
+  }else{
+    toast(n.T.emoji+' '+n.T.name+' атакует!','warn');n.aggro=true;n.state='chase';
+  }
+  SFX.ui();
+}
+function updateTribes(dt,t){
+  const px=player.pos.x,pz=player.pos.z;
+  const night=dayFactor<.25;
+  for(let i=tribes.length-1;i>=0;i--){
+    const n=tribes[i];
+    if(n.dead){n.deadT+=dt;n.g.rotation.z=Math.min(Math.PI/2,n.deadT*3);if(n.deadT>2.5){scene.remove(n.g);tribes.splice(i,1)}continue}
+    const dP=Math.hypot(n.x-px,n.z-pz);
+    const nightBoost=n.key==='night'&&night;
+    const aggroRange=n.T.good?(n.aggro?26:0):(nightBoost?42:30);
+    let moving=0,targetYaw=n.yaw;
+    n.cd-=dt;
+    if(!n.T.good&&dP<aggroRange)n.aggro=true;
+    if(n.T.good&&n.aggro&&dP>40)n.aggro=false;
+    if((!n.T.good||n.aggro)&&dP<aggroRange&&dP>1.6){
+      targetYaw=Math.atan2(px-n.x,pz-n.z);
+      const sp=n.T.speed*(nightBoost?1.35:1.15);
+      n.x+=(px-n.x)/(dP||1)*sp*dt;n.z+=(pz-n.z)/(dP||1)*sp*dt;moving=sp;
+      if(dP<2&&n.cd<=0){n.cd=1;n.T.dmg&&damagePlayer(n.T.dmg,n.T.name+' ударил копьём');SFX.punchH()}
+    }else if(dP<2.2&&n.T.good&&!n.aggro){
+      targetYaw=Math.atan2(px-n.x,pz-n.z);
+    }else{
+      /* wander around home */
+      n.wanderT-=dt;
+      if(n.wanderT<=0){n.wanderT=2+rnd()*3;n.dir=rnd()*TAU}
+      const tx=n.homeX+Math.cos(n.dir)*7,tz=n.homeZ+Math.sin(n.dir)*7;
+      const dHome=Math.hypot(tx-n.x,tz-n.z);
+      if(dHome>.6){n.x+=(tx-n.x)/dHome*n.T.speed*.45*dt;n.z+=(tz-n.z)/dHome*n.T.speed*.45*dt;moving=n.T.speed*.45;targetYaw=Math.atan2(tx-n.x,tz-n.z)}
+      else if(dP<18&&n.T.good)targetYaw=Math.atan2(px-n.x,pz-n.z);
+    }
+    /* knockback + terrain */
+    n.x+=n.knockX*dt;n.z+=n.knockZ*dt;n.knockX*=Math.pow(.001,dt);n.knockZ*=Math.pow(.001,dt);
+    const hh=heightAt(n.x,n.z);
+    if(hh<.4){n.x=n.homeX;n.z=n.homeZ}
+    n.y=hh;
+    /* face movement */
+    let dy=targetYaw-n.yaw;while(dy>Math.PI)dy-=TAU;while(dy<-Math.PI)dy+=TAU;
+    n.yaw+=dy*Math.min(1,dt*6);
+    /* walk anim */
+    const ph=t*8*moving+n.phase;
+    if(n.parts.legL){const sw=moving>0?Math.sin(ph)*.55:Math.sin(t*1.5+n.phase)*.04;n.parts.legL.rotation.x=sw;n.parts.legR.rotation.x=-sw;n.parts.armL.rotation.x=-sw*.7;if(n.parts.armR)n.parts.armR.rotation.x=sw*.4}
+    n.g.position.set(n.x,n.y+(moving>0?Math.abs(Math.sin(ph))*.05:0),n.z);
+    n.g.rotation.y=n.yaw;
+    if(n.flash>0){n.flash-=dt;n.g.traverse(o=>{if(o.isMesh&&o.material.emissive)o.material.emissive.setHex(0x660000)});if(n.flash<=0)n.g.traverse(o=>{if(o.isMesh&&o.material.emissive)o.material.emissive.setHex(0x000000)})}
+  }
+  /* occasional lone wanderer respawn handled in director via initTribes camps; keep counts */
+}
+/* ============================== GLTF ANIMALS (MIT models) ============================== */
+/* Sources: mrdoob/three.js @r160, examples/models/gltf/*.glb — MIT License (see MODELS.md).
+   Served via jsDelivr CDN. If loader/models unavailable, procedural animals still work. */
+const GLTF_BASE='https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/';
+const gltfAnimals=[];
+const GLTF_SPECIES=[
+  {file:'Flamingo.glb',targetH:1.5,name:'Фламинго'},
+  {file:'Parrot.glb',targetH:1.1,name:'Попугай'},
+  {file:'Stork.glb',targetH:1.4,name:'Аист'},
+  {file:'Horse.glb',targetH:1.7,name:'Дикая лошадь'}
+];
+function loadGLTFAnimals(){
+  if(!window.THREE||!THREE.GLTFLoader||window.__gltfLoaderFailed)return;
+  let loader;
+  try{loader=new THREE.GLTFLoader()}catch(e){return}
+  for(const sp of GLTF_SPECIES){
+    loader.load(GLTF_BASE+sp.file,gltf=>{
+      try{
+        const model=gltf.scene;
+        const bb=new THREE.Box3().setFromObject(model);
+        const size=new THREE.Vector3();bb.getSize(size);
+        const s=size.y>0?sp.targetH/size.y:1;
+        model.scale.setScalar(s);
+        model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false}});
+        const spot=randomLandSpot(mulberry((worldSeed||7)^sp.file.length*131),80,500)||{x:spawnPos?spawnPos.x:0,z:spawnPos?spawnPos.z:0};
+        const wrap=new THREE.Group();
+        const y=heightAt(spot.x,spot.z);
+        model.position.y=-bb.min.y*s;
+        wrap.add(model);wrap.position.set(spot.x,y,spot.z);scene.add(wrap);
+        gltfAnimals.push({g:wrap,model,parts:{},homeX:spot.x,homeZ:spot.z,x:spot.x,z:spot.z,yaw:rnd()*TAU,dir:rnd()*TAU,wanderT:0,speed:.7+rnd()*.5,phase:rnd()*10,name:sp.name,mixer:gltf.animations&&gltf.animations.length?new THREE.AnimationMixer(model):null,clips:gltf.animations});
+        if(gltfAnimals[gltfAnimals.length-1].mixer){try{gltfAnimals[gltfAnimals.length-1].mixer.clipAction(gltf.animations[0]).play()}catch(e){}}
+      }catch(e){}
+    },undefined,()=>{/* silent fallback: procedural world continues */});
+  }
+}
+function clearGLTFAnimals(){for(const a of gltfAnimals)scene.remove(a.g);gltfAnimals.length=0}
+function updateGLTFAnimals(dt,t){
+  for(const a of gltfAnimals){
+    if(a.mixer)try{a.mixer.update(dt)}catch(e){}
+    a.wanderT-=dt;
+    if(a.wanderT<=0){a.wanderT=3+rnd()*4;a.dir=rnd()*TAU}
+    const tx=a.homeX+Math.cos(a.dir)*10,tz=a.homeZ+Math.sin(a.dir)*10;
+    const d=Math.hypot(tx-a.x,tz-a.z);
+    let moving=0;
+    if(d>.8){a.x+=(tx-a.x)/d*a.speed*dt;a.z+=(tz-a.z)/d*a.speed*dt;moving=1;
+      const ty=Math.atan2(tx-a.x,tz-a.z);let dy=ty-a.yaw;while(dy>Math.PI)dy-=TAU;while(dy<-Math.PI)dy+=TAU;a.yaw+=dy*Math.min(1,dt*4)}
+    const hh=heightAt(a.x,a.z);
+    if(hh<.6){a.x=a.homeX;a.z=a.homeZ}
+    a.g.position.set(a.x,Math.max(hh,heightAt(a.x,a.z))+(moving?Math.abs(Math.sin(t*6+a.phase))*.06:0),a.z);
+    a.g.rotation.y=a.yaw;
+  }
+}
 /* ============================== CLOUDS / BIRDS ============================== */
 let cloudMesh,cloudData=[],birds=[];
 function initClouds(){
@@ -1681,7 +2191,7 @@ let worldTime=0,dayFactor=1,duskFactor=0,perfT=0;
 const world={day:1,hours:8};
 let inv=new Array(40).fill(null),sel=1,invDirty=true;
 let stats={gathered:{},kills:0,crafted:0,placed:0,cooked:0,dist:0};
-let questIdx=0,cookQueue=0,cookT=0;
+let questIdx=0,cookQueue=0,cookT=0,cookKind='meat';
 const swing={t:0,dur:.5,kind:'hands',applied:false};
 let useT=0,attackHeld=false,placePressed=false,interactPressed=false,jumpQueued=false;
 let mouseLocked=false,lookDrag=false,lockAvailable=true;
@@ -1718,6 +2228,9 @@ function damagePlayer(dmg,cause,dirX,dirZ){
   let d=dmg;
   if(player.armor>0){d=Math.round(d*.65);player.armor=Math.max(0,player.armor-3);
     if(player.armor<=0){toast('Кожаная броня развалилась!','warn');SFX.breakT()}}
+  {const shIt=selItem();const sh=shIt&&ITEMS[shIt.id].tool;
+   if(sh&&sh.kind==='shield'){const red=shIt.id==='shield_iron'?.35:.6;d=Math.round(d*red);wearTool(shIt)}}
+  if(typeof player.armorIron==='number'&&player.armorIron>0){d=Math.round(d*.7);player.armorIron=Math.max(0,player.armorIron-2)}
   player.hp-=d;player.lastHurt=worldTime;player.deathCause=cause;
   player.trauma=Math.min(1,player.trauma+.45);
   dmgFlashV=1;SFX.hurt();
@@ -1791,8 +2304,13 @@ function useSelected(){
   if(def.use){
     if(def.use.hp){player.hp=clamp(player.hp+def.use.hp,0,player.maxHp);SFX.heal();toast('+35 здоровья','good',it.id)}
     if(def.use.armor){
-      if(player.armor>60){toast('Броня ещё крепкая — побереги новую','info');return true}
-      player.armor=100;SFX.craft();toast('Кожаная броня надета: −35% урона','good',it.id);
+      if(it.id==='armor_iron'){
+        if((player.armorIron||0)>120){toast('Железная броня ещё крепкая','info');return true}
+        player.armorIron=def.use.armor;SFX.craft();toast('Железная броня надета: −30% урона сверху','good',it.id);
+      }else{
+        if(player.armor>60){toast('Броня ещё крепкая — побереги новую','info');return true}
+        player.armor=100;SFX.craft();toast('Кожаная броня надета: −35% урона','good',it.id);
+      }
     }
     it.count--;if(it.count<=0)inv[sel]=null;invDirty=true;useT=.55;
     return true;
@@ -1802,6 +2320,8 @@ function useSelected(){
 /* ============================== CRAFT ============================== */
 function craftRecipe(r){
   if(r.fire){const f=nearestFire(4.5);if(!f||f.fuel<=0){toast('Нужен горящий костёр рядом (≤4 м)','warn');return}}
+  if(r.furnace){const s=typeof nearestStructure==='function'?nearestStructure(player.pos.x,player.pos.z,4.5,'furnace'):null;if(!s){toast('Нужна печь рядом (поставь и нажми E, чтобы плавить)','warn');return}}
+  if(r.wb){const s=typeof nearestStructure==='function'?nearestStructure(player.pos.x,player.pos.z,4.5,'workbench'):null;if(!s){toast('Нужен верстак рядом','warn');return}}
   if(!canAdd(r.out,1)){toast('В рюкзаке нет места','warn');return}
   if(!removeItems(r.req)){toast('Не хватает материалов','warn');return}
   addItem(r.out,1);stats.crafted++;
@@ -1818,7 +2338,9 @@ const QUESTS=[
   {t:'Приготовь мясо',d:'Охоться на кабана, подойди к костру с сырым мясом и нажми E.',need:{cooked:1},reward:{axe_iron:1},banner:'Награда: ЖЕЛЕЗНЫЙ ТОПОР'},
   {t:'Переживи ночь',d:'Волки выходят в 20:00. Держись света костра или факела (F). Доживи до рассвета 06:00.',need:{day:2},reward:{pick_iron:1,bandage:2},banner:'Награда: ЖЕЛЕЗНАЯ КИРКА'},
   {t:'Собери все руды',d:'Железо — в высокогорье, медь — на холмах, сера — у вершин.',need:{g:{iron_ore:6,copper:4,sulfur:3}},reward:{bandage:3},hpBonus:20},
-  {t:'Очисти берег',d:'Победи 5 хищников. Топор бьёт больно, но изнашивается.',need:{kills:5},reward:{armor:1}}
+  {t:'Очисти берег',d:'Победи 5 хищников. Топор бьёт больно, но изнашивается.',need:{kills:5},reward:{armor:1}},
+  {t:'Построй дом',d:'Верстак: фундамент, стены, крыша, дверь, печь и сундук. Поставь всего 7 объектов (ЛКМ с предметом в руке).',need:{placed:7},reward:{coins:5,bandage:2},banner:'Награда: МОНЕТЫ ПЛЕМЁН'},
+  {t:'Война и мир',d:'Найди племена: Солнечные лечат, Речные дарят ягоды, Пепельные и Ночные Псы нападают. Победи ещё 3 врагов (зверей или воинов).',need:{kills:8},reward:{relic:1,armor_iron:1},banner:'Награда: РЕЛИКВИЯ + ЖЕЛЕЗНАЯ БРОНЯ'}
 ];
 function questProgress(q){
   let cur=0,tot=0,parts=[];
@@ -1897,10 +2419,10 @@ function hitmarker(){
   const h=$('hitmarker');h.classList.remove('show');void h.offsetWidth;h.classList.add('show');
 }
 /* ============================== INTERACTION / COMBAT ============================== */
-let aimTarget=null,aimEnemy=null,aimInteract=null,ghostFire=null,ghostValid=false;
+let aimTarget=null,aimEnemy=null,aimInteract=null,aimTribe=null,ghostFire=null,ghostValid=false;
 function getForward(out){out.set(-Math.sin(player.yaw),0,-Math.cos(player.yaw));return out}
 function scanTargets(){
-  aimTarget=null;aimEnemy=null;aimInteract=null;
+  aimTarget=null;aimEnemy=null;aimInteract=null;aimTribe=null;
   getForward(FWD);
   const px=player.pos.x,pz=player.pos.z,py=player.pos.y+1.5;
   let bestScore=1e9;
@@ -1928,6 +2450,21 @@ function scanTargets(){
     if(s<eScore){eScore=s;eBest=e}
   }
   if(eBest&&eScore<bestScore){aimEnemy=eBest;aimTarget=null}
+  if(typeof tribes!=='undefined'){
+    let tScore=1e9,tBest=null;
+    for(const n of tribes){
+      if(n.dead)continue;
+      const dx=n.x-px,dz=n.z-pz;const d=Math.hypot(dx,dz);
+      if(d>3.7)continue;
+      const dot=(dx*FWD.x+dz*FWD.z)/(d||1);
+      if(dot<.3)continue;
+      const s=d-dot*1.6;
+      if(s<tScore){tScore=s;tBest=n}
+    }
+    if(tBest&&(!eBest||tScore<eScore)){aimTribe=tBest;aimEnemy=null;aimTarget=null;
+      aimInteract={kind:'tribe',npc:tBest,label:(tBest.T.good?'Поговорить: ':'')+tBest.T.emoji+' '+tBest.T.name+(tBest.aggro?' · атакует!':''),score:Math.hypot(tBest.x-px,tBest.z-pz)};
+    }
+  }
   if(!crateLooted&&crate){
     const d=Math.hypot(crate.x-px,crate.z-pz);
     if(d<3.2)aimInteract={kind:'crate',label:'Обыскать ящик',score:d};
@@ -1942,17 +2479,34 @@ function scanTargets(){
     else label='Костёр · топливо '+fmtTime(f.fuel);
     aimInteract={kind:'fire',fire:f,label,score:Math.hypot(f.x-px,f.z-pz)};
   }
+  /* structures */
+  const st=nearestStructure(px,pz,3.2);
+  if(st&&(!aimInteract||aimInteract.score>Math.hypot(st.x-px,st.z-pz))){
+    let label=null;
+    if(st.type==='chest')label='Открыть сундук';
+    else if(st.type==='furnace')label=st.data.smeltT>0?'Печь плавит…':'Положить руду в печь';
+    else if(st.type==='bed')label='Лечь спать';
+    else if(st.type==='door')label=st.data.open?'Закрыть дверь':'Открыть дверь';
+    else if(st.type==='chair')label='Сесть';
+    else if(st.type==='workbench')label='Верстак · крафт';
+    else if(st.type==='planter')label='Посадить ягоды';
+    else if(st.type==='totem')label='Тотем племени';
+    else if(st.type==='sign')label='Табличка';
+    if(label)aimInteract={kind:'struct',struct:st,label,score:Math.hypot(st.x-px,st.z-pz)};
+  }
 }
 function fmtTime(s){s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function toolDmgVs(res){
   const it=selItem();const tool=it&&ITEMS[it.id].tool;
   const def=RES_DEF[res.t];
-  if(def.ore){if(!tool||tool.kind!=='pick')return 0;return tool.dmg}
-  if(res.t==='rock'){if(!tool)return 0;if(tool.kind==='pick')return tool.dmg;if(tool.kind==='axe')return 6;return 3}
+  if(def.ore){if(tool&&tool.kind==='spear')return 4;if(!tool||tool.kind!=='pick')return 0;return tool.dmg}
+  if(res.t==='rock'){if(!tool)return 0;if(tool.kind==='pick')return tool.dmg;if(tool.kind==='axe')return 6;if(tool.kind==='spear')return 5;return 3}
   /* trees */
   if(!tool)return 4;
   if(tool.kind==='axe')return tool.dmg;
   if(tool.kind==='pick')return 6;
+  if(tool.kind==='sword')return 7;
+  if(tool.kind==='spear')return 6;
   return 4;
 }
 function startSwing(){
@@ -1962,7 +2516,8 @@ function startSwing(){
   if(it&&(ITEMS[it.id].food||ITEMS[it.id].use)){useSelected();return}
   const tool=it&&ITEMS[it.id].tool;
   swing.kind=tool?tool.kind:'hands';
-  swing.dur=swing.kind==='hands'?.48:swing.kind==='axe'?.62:swing.kind==='pick'?.7:.5;
+  if(swing.kind==='bow'){swing.t=.35;swing.applied=false;setTimeout(()=>{if(state==='playing')shootArrow()},120);return}
+  swing.dur=swing.kind==='hands'?.48:swing.kind==='axe'?.62:swing.kind==='pick'?.7:swing.kind==='spear'?.45:swing.kind==='sword'?.5:.55;
   swing.t=swing.dur;swing.applied=false;
   player.stam=Math.max(0,player.stam-4);
   $('crosshair').classList.add('swing');
@@ -1971,6 +2526,16 @@ function startSwing(){
 function applyHit(){
   scanTargets();
   getForward(FWD);
+  if(aimTribe){
+    const it=selItem();const tool=it&&ITEMS[it.id].tool;
+    const reach=tool&&tool.kind==='spear'?4.6:3.7;
+    if(Math.hypot(aimTribe.x-player.pos.x,aimTribe.z-player.pos.z)>reach)return;
+    const dmg=tool?tool.dmg:8;
+    damageTribe(aimTribe,dmg);
+    wearTool(it);
+    player.trauma=Math.min(1,player.trauma+.07);
+    return;
+  }
   if(aimEnemy){
     const it=selItem();const tool=it&&ITEMS[it.id].tool;
     const dmg=tool?tool.dmg:8;
@@ -2022,7 +2587,8 @@ function interactPress(){
   scanTargets();
   if(!aimInteract)return;
   const a=aimInteract;
-  if(a.kind==='bush'||a.kind==='fiber'){
+  if(a.kind==='tribe'){tribeInteract(a.npc)}
+  else if(a.kind==='bush'||a.kind==='fiber'){
     const r=a.rec;r.alive=false;r.respawn=worldTime+RES_DEF[r.t].respawn;
     setPartMatrix(r,.0001);depletedList.push(r);
     spawnDropsFor(r);SFX.pickup(false);
@@ -2038,20 +2604,60 @@ function interactPress(){
       if(removeItems({wood:1})){f.fuel=90;SFX.ignite();toast('Костёр снова горит','good')}
       else toast('Нужна древесина','warn');
     }else if(countItem('meat_raw')>0){
-      cookQueue=countItem('meat_raw');cookT=.15;SFX.sizzle();toast('Готовим мясо… не отходи от костра','info');
+      cookKind='meat';cookQueue=countItem('meat_raw');cookT=.15;SFX.sizzle();toast('Готовим мясо… не отходи от костра','info');
+    }else if(countItem('fish')>0){
+      cookKind='fish';cookQueue=countItem('fish');cookT=.15;SFX.sizzle();toast('Готовим рыбу… не отходи от костра','info');
     }else if(countItem('wood')>0){
       removeItems({wood:1});f.fuel=Math.min(600,f.fuel+75);SFX.place();toast('+1:15 топлива','good','wood');
     }else toast('Нужно сырое мясо или древесина','warn');
+  }else if(a.kind==='struct'){
+    const s=a.struct;
+    if(s.type==='chest'){
+      if(!s.data.inv)s.data.inv=new Array(27).fill(null);
+      openChest(s);SFX.craft();
+    }else if(s.type==='furnace'){
+      if(s.data.smeltT>0){toast('Печь уже плавит…','info');return}
+      if(countItem('iron_ore')>=2){removeItems({iron_ore:2});s.data.smeltOut='iron_ingot';s.data.smeltT=6;SFX.sizzle();toast('Плавим железо…','info')}
+      else if(countItem('copper')>=2){removeItems({copper:2});s.data.smeltOut='copper_ingot';s.data.smeltT=5;SFX.sizzle();toast('Плавим медь…','info')}
+      else toast('Нужна железная или медная руда (×2)','warn');
+    }else if(s.type==='bed'){
+      if(world.hours>18||world.hours<6){sleepUntilMorning();SFX.ui()}
+      else toast('Ночью можно спать','info');
+    }else if(s.type==='door'){
+      s.data.open=!s.data.open;SFX.place();
+    }else if(s.type==='chair'){
+      toast('Ты сел. Встать — прыжок или движение','info');SFX.ui();
+    }else if(s.type==='workbench'){
+      openInventory();SFX.ui();
+    }else if(s.type==='planter'){
+      if(countItem('berries')>0){removeItems({berries:1});addItem('berries',2);toast('Посажено. Через минуту вырастут ягоды','good');SFX.pickup(false)}
+      else toast('Нужны ягоды для посадки','warn');
+    }else if(s.type==='totem'){
+      toast('Тотем отпугивает диких зверей','info');SFX.ui();
+    }else if(s.type==='sign'){
+      toast('Табличка: лагерь выжившего','info');SFX.ui();
+    }
   }
 }
-function tryPlaceFire(){
+function tryPlaceFire(){tryPlaceStructure()}
+function tryPlaceStructure(){
+  const it=selItem();if(!it||!ITEMS[it.id].place)return;
+  const type=it.id;
   if(!ghostValid){toast('Здесь не поставить: нужна ровная сухая земля','warn');return}
-  if(fires.length>=12){toast('Слишком много костров на острове','warn');return}
-  const it=selItem();
-  it.count--;if(it.count<=0)inv[sel]=null;invDirty=true;
-  buildFire(ghostFire.position.x,ghostFire.position.z,300);
-  stats.placed++;SFX.place();setTimeout(SFX.ignite,180);
-  questEvent();toast('Костёр разожжён. Волки держатся от него подальше','good','campfire');
+  if(type==='campfire'){
+    if(fires.length>=12){toast('Слишком много костров на острове','warn');return}
+    it.count--;if(it.count<=0)inv[sel]=null;invDirty=true;
+    buildFire(ghostFire.position.x,ghostFire.position.z,300);
+    stats.placed++;SFX.place();setTimeout(SFX.ignite,180);
+    questEvent();toast('Костёр разожжён. Волки держатся от него подальше','good','campfire');
+  }else{
+    if(structures.length>=STRUCT_MAX){toast('Слишком много построек','warn');return}
+    it.count--;if(it.count<=0)inv[sel]=null;invDirty=true;
+    const yaw=player.yaw+Math.PI;
+    buildStructure(type,ghostFire.position.x,ghostFire.position.z,yaw);
+    stats.placed++;SFX.place();
+    questEvent();toast(ITEMS[type].name+' поставлен','good',type);
+  }
 }
 function initGhost(){
   ghostFire=new THREE.Group();
@@ -2070,14 +2676,15 @@ function updateGhost(){
   const gx=player.pos.x+FWD.x*3.2,gz=player.pos.z+FWD.z*3.2;
   const gh=heightAt(gx,gz);
   ghostFire.position.set(gx,gh,gz);
-  ghostValid=gh>.5&&slopeAt(gx,gz)<.4&&!nearestFireAt(gx,gz,4);
+  ghostFire.rotation.y=player.yaw+Math.PI;
+  ghostValid=gh>.5&&slopeAt(gx,gz)<.4&&!nearestFireAt(gx,gz,4)&&!structureAt(gx,gz,1.2);
   const c=ghostValid?0x8fd45e:0xff5d5d;
   ghostFire.children.forEach(m=>m.material.color.setHex(c));
 }
 function nearestFireAt(x,z,r){for(const f of fires)if(dist2(f.x,f.z,x,z)<r*r)return true;return false}
 /* ============================== INPUT ============================== */
 const keys={};
-const touchInput={mx:0,my:0,lookId:null,joyId:null,sprint:false};
+const touchInput={mx:0,my:0,lookId:null,joyId:null,sprint:false,crouch:false};
 function initInput(){
   addEventListener('keydown',e=>{
     if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'))return;
@@ -2160,6 +2767,9 @@ function initInput(){
   hold('btnJump',()=>jumpQueued=true);
   hold('btnInteract',()=>interactPress());
   $('btnSprint').addEventListener('pointerdown',e=>{e.preventDefault();touchInput.sprint=!touchInput.sprint;$('btnSprint').classList.toggle('on',touchInput.sprint)});
+  $('btnCrouch').addEventListener('pointerdown',e=>{e.preventDefault();touchInput.crouch=!touchInput.crouch;$('btnCrouch').classList.toggle('on',touchInput.crouch)});
+  $('btnTorch').addEventListener('pointerdown',e=>{e.preventDefault();toggleTorch()});
+  $('btnDropT').addEventListener('pointerdown',e=>{e.preventDefault();dropSelected()});
   addEventListener('blur',()=>{for(const k in keys)keys[k]=false;attackHeld=false});
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){if(state==='playing')setState('paused');if(AU.ctx)AU.ctx.suspend()}
@@ -2191,7 +2801,7 @@ function updatePlayer(dt,t){
   const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml}
   if(keys.ArrowLeft)p.yaw+=1.9*dt;if(keys.ArrowRight)p.yaw-=1.9*dt;
   if(keys.ArrowUp)p.pitch=clamp(p.pitch+1.4*dt,-1.52,1.52);if(keys.ArrowDown)p.pitch=clamp(p.pitch-1.4*dt,-1.52,1.52);
-  p.crouch=!!(keys.ControlLeft||keys.ControlRight)&&!p.swim;
+  p.crouch=!!(keys.ControlLeft||keys.ControlRight||touchInput.crouch)&&!p.swim;
   const wantSprint=(keys.ShiftLeft||keys.ShiftRight||touchInput.sprint)&&ml>.1&&!p.crouch&&!p.exhausted&&!p.swim;
   const ground=heightAt(p.pos.x,p.pos.z);
   p.swim=ground<-.9&&p.pos.y<.4;
@@ -2537,6 +3147,7 @@ function openInventory(){
 }
 function closeInventory(){
   if(state!=='inventory')return;
+  if(typeof closeChest==='function')closeChest();
   hideTooltip();endDrag(false);
   setState('playing');requestLock();SFX.ui();
 }
@@ -2582,6 +3193,8 @@ function renderRecipes(){
       reqs+='<span class="req '+(good?'ok':'miss')+'"><img src="'+ICONS[id]+'">'+have+'/'+need+'</span>'}
     const fireOk=!r.fire||(nearestFire(4.5)&&nearestFire(4.5).fuel>0);
     if(r.fire&&!fireOk){ok=false;reqs+='<span class="req miss">🔥 костёр рядом</span>'}
+    if(r.furnace){const hasF=typeof nearestStructure==='function'&&nearestStructure(player.pos.x,player.pos.z,4.5,'furnace');if(!hasF){ok=false;reqs+='<span class="req miss">Печь рядом</span>'}else reqs+='<span class="req ok">Печь ✓</span>'}
+    if(r.wb){const hasW=typeof nearestStructure==='function'&&nearestStructure(player.pos.x,player.pos.z,4.5,'workbench');if(!hasW){ok=false;reqs+='<span class="req miss">Верстак рядом</span>'}else reqs+='<span class="req ok">Верстак ✓</span>'}
     card.innerHTML='<div class="rtop"><img src="'+ICONS[r.out]+'"><div><div class="rname">'+def.name+'</div><div class="rdesc">'+r.note+'</div></div></div><div class="reqs">'+reqs+'</div>';
     const btn=document.createElement('button');btn.className='craftbtn';btn.textContent='Создать';btn.disabled=!ok;
     btn.addEventListener('click',()=>craftRecipe(r));
@@ -2661,6 +3274,7 @@ function moveStack(src,dst,count){
 }
 function quickMove(i){
   const it=inv[i];if(!it)return;
+  if(typeof chestStruct!=='undefined'&&chestStruct){chestDeposit(i);return}
   const range=i<8?[8,40]:[1,8];
   const max=ITEMS[it.id].stack;
   if(max>1)for(let j=range[0];j<range[1]&&it.count>0;j++){const s=inv[j];if(s&&s.id===it.id&&s.count<max){const t=Math.min(max-s.count,it.count);s.count+=t;it.count-=t}}
@@ -2708,6 +3322,7 @@ function saveGame(silent){
       p:{x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:player.yaw,pitch:player.pitch,hp:player.hp,maxHp:player.maxHp,hunger:player.hunger,stam:player.stam,armor:player.armor},
       inv,sel,stats,q:questIdx,dep,crate:crateLooted,
       fires:fires.map(f=>({x:f.x,z:f.z,fuel:f.fuel})),
+      structures:(typeof structures!=='undefined'?structures:[]).map(s=>({type:s.type,x:s.x,z:s.z,yaw:s.yaw,data:{inv:s.data.inv||null,open:!!s.data.open,smeltOut:s.data.smeltOut||null,smeltT:s.data.smeltT||0}})),
       hints:hintFlags};
     localStorage.setItem(SAVE_KEY,JSON.stringify(data));
     const d=$('saveDot');d.classList.add('on');setTimeout(()=>d.classList.remove('on'),1200);
@@ -2740,6 +3355,16 @@ function applySave(d){
   for(const f of d.fires||[]){
     if(campFire&&dist2(f.x,f.z,campFire.x,campFire.z)<1){campFire.fuel=f.fuel;continue}
     buildFire(f.x,f.z,f.fuel);
+  }
+  /* placed structures (houses, chests, furnaces…) */
+  if(typeof structures!=='undefined'){
+    for(const s of structures)scene.remove(s.g);
+    structures.length=0;
+    for(const sd of d.structures||[]){
+      if(!STRUCT_BUILDERS[sd.type])continue;
+      const s=buildStructure(sd.type,sd.x,sd.z,sd.yaw||0,sd.data||{});
+      if(sd.data){s.data.inv=sd.data.inv||null;s.data.open=!!sd.data.open;s.data.smeltOut=sd.data.smeltOut||null;s.data.smeltT=sd.data.smeltT||0}
+    }
   }
   invDirty=true;renderQuest();
 }
@@ -2799,6 +3424,10 @@ function buildCampDecor(){
 function clearWorld(){
   for(const[k,m]of chunks){scene.remove(m);m.geometry.dispose()}chunks.clear();chunkQueue=[];
   for(const e of enemies)scene.remove(e.g);enemies.length=0;
+  if(typeof clearTribes==='function')clearTribes();
+  for(const s of structures)scene.remove(s.g);structures.length=0;
+  if(typeof arrowsArr!=='undefined')for(const a of arrowsArr)scene.remove(a.g);if(typeof arrowsArr!=='undefined')arrowsArr.length=0;
+  if(typeof clearGLTFAnimals==='function')clearGLTFAnimals();
   for(const d of drops)scene.remove(d.mesh);drops.length=0;
   for(const f of fires)scene.remove(f.g);fires.length=0;campFire=null;
   if(campGroup){scene.remove(campGroup);campGroup=null}
@@ -2811,6 +3440,8 @@ function buildWorld(seed){
   buildCampDecor();
   buildCamp();
   buildMapBase();
+  if(typeof initTribes==='function')initTribes();
+  if(typeof loadGLTFAnimals==='function')loadGLTFAnimals();
   /* initial enemies */
   const r=mulberry(seed^0xbea5);
   for(let i=0;i<9;i++){
@@ -2993,6 +3624,10 @@ function loop(now){
     if(state!=='playing'){/* died inside update */}
     scanTargets();
     updateEnemies(dt,perfT);
+    if(typeof updateTribes==='function')updateTribes(dt,perfT);
+    if(typeof updateGLTFAnimals==='function')updateGLTFAnimals(dt,perfT);
+    if(typeof updateArrows==='function')updateArrows(dt);
+    if(typeof updateStructures==='function')updateStructures(dt,perfT);
     updateDrops(dt);
     updateFires(dt,perfT);
     updateResAnims(dt);
@@ -3008,6 +3643,8 @@ function loop(now){
   }else if(state==='menu'){
     updateAttract(dt);
     updateEnemies(dt,perfT);
+    if(typeof updateGLTFAnimals==='function')updateGLTFAnimals(dt,perfT);
+    if(typeof updateTribes==='function')updateTribes(dt,perfT);
     updateFires(dt,perfT);
     updateResAnims(dt);
     updateDay(dt,false);
